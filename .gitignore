@@ -1,0 +1,24 @@
+# Local builds and design experiments
+/build/
+/_old/
+/design/
+*.bak*
+*.app/
+*.dmg
+*.zip
+*.xcuserstate
+.DS_Store
+
+# Personal assets and signing material
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.key
+*.pem
+*.p12
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*

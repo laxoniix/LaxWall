@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09090e">
+  <meta name="description" content="LaxWall turns your local videos into live wallpapers for macOS. Frame each display, make playlists and schedule changes from the menu bar. Free and open source.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta property="og:title" content="LaxWall · Live wallpapers for Mac">
+  <meta property="og:description" content="Play local videos on your desktop, frame each display and schedule changes from the menu bar.">
+  <meta property="og:image" content="https://laxoniix.github.io/LaxWall/night.webp">
+  <meta property="og:image:alt" content="A full moon above the mountains reflected on a violet lake">
+  <meta property="og:url" content="https://laxoniix.github.io/LaxWall/">
+  <meta property="og:type" content="website">
+  <title>LaxWall · Live wallpapers for Mac</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="night.webp" fetchpriority="high">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="mast" id="top">
+    <a href="#top" aria-label="LaxWall home" class="brand"><img src="mark.svg" width="34" height="28" alt="">LaxWall</a>
+    <nav aria-label="Main">
+      <a class="features-link" href="#features">How it works</a>
+      <a href="#install">Install</a>
+      <a class="external" href="https://github.com/laxoniix/LaxWall">GitHub<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    </nav>
+  </header>
+  <main id="content">
+    <section class="hero" aria-labelledby="title">
+      <div class="backdrop" aria-hidden="true">
+        <div class="landscape">
+          <img id="scene" src="night.webp" alt="" width="2400" height="1350" fetchpriority="high">
+          <canvas hidden id="water" width="1440" height="291"></canvas>
+        </div>
+        <video id="local" muted playsinline loop disablepictureinpicture poster="night.webp"></video>
+      </div>
+      <div class="opening">
+        <h1 id="title">Your videos,<br>on your desktop.</h1>
+        <p>LaxWall turns local videos into live wallpapers for Mac. Frame each display and schedule changes from the menu bar.</p>
+        <a class="button" href="#install">Get LaxWall</a>
+      </div>
+      <div class="controls" data-ui hidden>
+        <div class="switches">
+          <button type="button" id="play" aria-label="Pause wallpaper" title="Pause wallpaper">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path class="pause" d="M5 3h3.5v14H5ZM11.5 3H15v14h-3.5Z"/><path class="play" d="M5 3 17 10 5 17Z"/></svg>
+          </button>
+          <div role="group" aria-label="Preview a time of day" class="scenes">
+            <button type="button" data-scene="morning" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2M3.6 3.6 5 5m10 10 1.4 1.4m0-12.8L15 5M5 15l-1.4 1.4"/></svg>Morning</button>
+            <button type="button" data-scene="evening" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M1 13h18M4 16h12M5 13a5 5 0 0 1 10 0M10 2v3m-7 1 1.5 1.5m11 0L17 6"/></svg>Evening</button>
+            <button type="button" data-scene="night" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M17.5 11A7.8 7.8 0 0 1 9 2.5a7.6 7.6 0 1 0 8.5 8.5Z"/></svg>Night</button>
+          </div>
+        </div>
+        <div class="video-tools">
+          <button type="button" id="choose" aria-describedby="privacy">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2.5"/><path d="m8 7.5 4 2.5-4 2.5Z"/></svg>
+            <span>Try your own video</span>
+          </button>
+          <input id="file" type="file" accept="video/*" hidden>
+          <span id="privacy">Stays in this browser</span>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </section>
+    <section id="features" class="features section">
+      <div class="feature-copy">
+        <h2>One clip,<br> two views.</h2>
+        <p>Keep a wide view on one display and zoom in on the other. LaxWall remembers the framing for each video and screen.</p>
+      </div>
+      <figure class="pair">
+        <div class="screens">
+          <div class="wide"><img src="evening.webp" width="2400" height="1350" alt="Sun setting over a mountain lake on a landscape screen"></div>
+          <div class="tall"><img src="evening.webp" width="2400" height="1350" alt="A portrait crop of the same scene"></div>
+        </div>
+        <figcaption hidden data-ui>
+          <label for="pan">Frame the portrait display</label>
+          <input id="pan" type="range" min="0" max="100" step="1" value="83" aria-label="Horizontal crop position">
+        </figcaption>
+      </figure>
+    </section>
+    <section id="controls" class="details section" aria-labelledby="features-title">
+      <div class="daily">
+        <h2 id="features-title">At a glance.</h2>
+        <p>Set the day’s schedule in the menu bar.</p>
+        <div class="slots" role="group" aria-label="Example daily schedule">
+          <figure><img alt="Morning in the mountains" src="morning.webp" width="2400" height="1350" loading="lazy"><figcaption>7 am</figcaption></figure>
+          <figure><img alt="Evening at the lake" src="evening.webp" width="2400" height="1350" loading="lazy"><figcaption>5 pm</figcaption></figure>
+          <figure><img alt="Moonlight on the lake" src="night.webp" width="2400" height="1350" loading="lazy"><figcaption>10 pm</figcaption></figure>
+        </div>
+      </div>
+      <div class="answers">
+        <details open>
+          <summary>Choose a video</summary>
+          <p>Drop a video on the display-and-wave icon or choose Add videos. LaxWall copies it into Movies/Wallpapers and leaves the original in place. Select a display, then click a thumbnail to play it on a silent loop.</p>
+        </details>
+        <details>
+          <summary>Browse in full screen</summary>
+          <p>Press <kbd>⌃⌥⇧⌘W</kbd> to open the live chooser. Use the arrow keys to browse, F to mark a favorite and Return to apply. You can change the shortcut in Settings.</p>
+        </details>
+        <details>
+          <summary>Change scenes with the day</summary>
+          <p>Pick a video or playlist for morning, evening and night. Choose the start times and how often to rotate. Selecting a video manually stops the schedule for that display.</p>
+        </details>
+        <details>
+          <summary>Save power</summary>
+          <p>Playback pauses on lock and sleep, and when macOS reports the wallpaper is fully covered. Pause on battery is on by default. You can play until you plug in again.</p>
+        </details>
+        <details>
+          <summary>Check video compatibility</summary>
+          <p>Start with MP4, MOV or M4V files that your Mac can play. Codec support varies. Optional FFmpeg tools can convert additional formats such as MKV and WebM.</p>
+        </details>
+      </div>
+    </section>
+    <section id="install" class="install section">
+      <div>
+        <h2>Get LaxWall.</h2>
+        <p>Free and open source for Apple silicon Macs running macOS 14 or later.</p>
+        <a class="button" href="https://github.com/laxoniix/LaxWall">View on GitHub</a>
+      </div>
+      <div class="setup">
+        <h3>Build from source</h3>
+        <p>Open Terminal. If you need Apple’s Command Line Tools, run <code>xcode-select --install</code> and finish the installation first.</p>
+        <div class="commands">
+          <pre><code id="script">git clone https://github.com/laxoniix/LaxWall.git
+cd LaxWall
+./build.sh
+open build/LaxWall.app</code></pre>
+          <button type="button" class="copy" hidden>Copy commands</button>
+        </div>
+        <p>Look for <img src="mark.svg" width="22" height="18" alt="the display-and-wave icon"> in your menu bar. To return to your Mac’s desktop picture, choose None.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a class="brand" href="#top"><img src="mark.svg" width="29" height="24" alt="">LaxWall</a>
+    <span>By <a href="https://github.com/laxoniix">laxoniix</a></span>
+    <a href="https://github.com/laxoniix/LaxWall/issues">Report an issue</a>
+  </footer>
+</body>
+</html>
