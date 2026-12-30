@@ -108,8 +108,23 @@ final class Library: ObservableObject {
     var onChange: (() -> Void)?
 
     private var stream: FSEventStreamRef?
+    private struct DirectoryStamp: Equatable {
+        let inode: ino_t
+        let seconds: Int
+        let nanoseconds: Int
+
+        init?(_ folder: URL) {
+            var info = stat()
+            guard stat(folder.path, &info) == 0 else { return nil }
+            inode = info.st_ino
+            seconds = info.st_mtimespec.tv_sec
+            nanoseconds = info.st_mtimespec.tv_nsec
+        }
+    }
+    private var lastScan: DirectoryStamp?
     private var preparing = false
     private var queue: [String] = []
+    private var indexByName: [String: Int] = [:]
     private var failedKeys: Set<String> = []
     private var prepared = Set<String>()
     @Published private(set) var unreadable = Set<String>()
@@ -152,11 +167,29 @@ final class Library: ObservableObject {
         }
     }
 
-    func item(named n: String) -> Item? { items.first { $0.name == n } }
+    func item(named name: String) -> Item? {
+        guard let index = indexByName[name] else { return nil }
+        return items[index]
+    }
+
+    func favoritesOnly(_ names: [String]) -> [Item] {
+        let favorites = Set(names)
+        return items.filter { favorites.contains($0.name) }
+    }
 
     // MARK: scanning
 
+    /// Finder additions/removals can precede the coalesced FSEvents callback.
+    /// Check the directory once, and keep in-place edits on the full watcher path.
+    func refreshForPresentation() {
+        guard stream != nil, folderIssue == nil, let lastScan, lastScan == DirectoryStamp(folder) else {
+            rescan()
+            return
+        }
+    }
+
     func rescan() {
+        lastScan = DirectoryStamp(folder)
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey, .isSymbolicLinkKey]
         let urls: [URL]
         do {
@@ -164,29 +197,50 @@ final class Library: ObservableObject {
             if folderIssue != nil { folderIssue = nil }
         } catch {
             folderIssue = "Can’t read Movies/Wallpapers. Check folder access."
-            if !items.isEmpty { items = []; queue = []; onChange?() }
+            if !items.isEmpty {
+                items = []
+                indexByName.removeAll()
+                queue.removeAll()
+                prepared.removeAll()
+                onChange?()
+            }
             return
         }
-        let previous = Dictionary(items.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+        let resources = Set(keys)
         var found: [Item] = []
+        var changed = false
+        found.reserveCapacity(urls.count)
         for u in urls {
             let ext = u.pathExtension.lowercased()
             let kind: Item.Kind
             if VideoImport.native.contains(ext) { kind = .playable }
             else if VideoImport.convertible.contains(ext) { kind = .needsConvert }
             else { continue }
-            let v = try? u.resourceValues(forKeys: Set(keys))
+            let v = try? u.resourceValues(forKeys: resources)
             guard v?.isRegularFile == true, v?.isSymbolicLink != true, (v?.fileSize ?? 0) > 0 else { continue }
-            let key = Self.hash("\(u.lastPathComponent)|\(v?.fileSize ?? 0)|\(v?.contentModificationDate?.timeIntervalSince1970 ?? 0)")
-            var it = Item(name: u.lastPathComponent, url: u, kind: kind, key: key)
-            if let old = previous[key] { it.meta = old.meta; it.thumb = old.thumb }
-            else { loadCached(&it) }
-            if kind == .playable {
-                if failedKeys.contains(key) { it.kind = .needsConvert }
-                else if it.meta == nil { it.kind = .checking }
+            let name = u.lastPathComponent
+            let key = Self.hash("\(name)|\(v?.fileSize ?? 0)|\(v?.contentModificationDate?.timeIntervalSince1970 ?? 0)")
+            var it: Item
+            if let old = item(named: name), old.key == key {
+                it = old
+                if old.kind != .needsConvert && failedKeys.contains(key) {
+                    it.kind = .needsConvert
+                    changed = true
+                }
+            } else {
+                changed = true
+                it = Item(name: name, url: u, kind: kind, key: key)
+                loadCached(&it)
+                if kind == .playable {
+                    if failedKeys.contains(key) { it.kind = .needsConvert }
+                    else if it.meta == nil { it.kind = .checking }
+                }
             }
             found.append(it)
         }
+        // The watcher can fire again for our own writes. When every file matched
+        // its previous version, its sort order, thumbnail and queued work are intact.
+        if !changed && found.count == items.count && converted.isEmpty { return }
         // Only hide a source when we made a converted copy from this exact file.
         let keysOnDisk = Set(found.map(\.key))
         failedKeys.formIntersection(keysOnDisk)
@@ -206,7 +260,12 @@ final class Library: ObservableObject {
             return playableNames.contains(output)
         }
         found.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        if found != items { items = found; onChange?() }
+        if found != items {
+            items = found
+            // Only scans change order or membership. Preparing a thumbnail just updates its row.
+            indexByName = Dictionary(found.indices.map { (found[$0].name, $0) }, uniquingKeysWith: { first, _ in first })
+            onChange?()
+        }
         queue = found.reversed().compactMap { it in
             (it.meta == nil || it.thumb == nil) && !prepared.contains(it.key) ? it.name : nil
         }
@@ -280,11 +339,13 @@ final class Library: ObservableObject {
         if let meta, !failedKeys.contains(it.key), let d = try? JSONEncoder().encode(meta) {
             try? d.write(to: json, options: .atomic)
         }
-        if let i = items.firstIndex(where: { $0.key == it.key }) {
-            items[i].meta = meta ?? items[i].meta
-            if ok { items[i].thumb = jpg }
+        if let i = indexByName[it.name], items[i].key == it.key {
+            var row = items[i]
+            row.meta = meta ?? row.meta
+            if ok { row.thumb = jpg }
+            if it.kind == .checking { row.kind = .playable }
+            if row != items[i] { items[i] = row }
             if it.kind == .checking {
-                items[i].kind = .playable
                 if converted.values.contains(it.name) { rescan() }
                 onChange?()
             }
@@ -442,7 +503,11 @@ final class Library: ObservableObject {
         guard let s = FSEventStreamCreate(nil, cb, &ctx, [folder.path] as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 0.6,
                                           FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer)) else { return }
         FSEventStreamSetDispatchQueue(s, DispatchQueue.main)
-        FSEventStreamStart(s)
+        guard FSEventStreamStart(s) else {
+            FSEventStreamInvalidate(s)
+            FSEventStreamRelease(s)
+            return
+        }
         stream = s
     }
 

@@ -46,15 +46,28 @@ final class HotKey {
 
 @MainActor
 final class ChooserModel: ObservableObject {
-    @Published var query = ""
+    @Published var query = "" { didSet { if query != oldValue { refilter() } } }
     @Published var target = Prefs.target
     @Published var index = 0
-    var all: [Item] = []
-    var filtered: [Item] {
+    var all: [Item] = [] { didSet { searchTerms = []; refilter() } }
+    private var searchTerms: [(label: String, file: String)] = []
+    private(set) var filtered: [Item] = []
+
+    // Moving through the carousel only changes the index. Keep the current
+    // matches until the library or query changes, including metadata updates.
+    private func refilter() {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.isEmpty ? all : all.filter { $0.displayName.lowercased().contains(q) || $0.name.lowercased().contains(q) }
+        guard !q.isEmpty else { filtered = all; return }
+        if searchTerms.isEmpty {
+            searchTerms = all.map { ($0.displayName.lowercased(), $0.name.lowercased()) }
+        }
+        filtered = all.indices.compactMap { index in
+            let terms = searchTerms[index]
+            return terms.label.contains(q) || terms.file.contains(q) ? all[index] : nil
+        }
     }
-    var current: Item? { let f = filtered; return f.indices.contains(index) ? f[index] : nil }
+
+    var current: Item? { filtered.indices.contains(index) ? filtered[index] : nil }
 }
 
 // MARK: - window
@@ -87,7 +100,7 @@ final class ChooserController: NSObject, NSWindowDelegate {
     func open() {
         guard !closing else { return }
         guard window == nil else { window?.makeKeyAndOrderFront(nil); return }
-        library.rescan()
+        library.refreshForPresentation()
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main else { return }
         let m = ChooserModel()
         m.all = library.items.filter { $0.kind != .checking && !library.unreadable.contains($0.key) }

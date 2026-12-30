@@ -115,7 +115,10 @@ struct PlaylistEditor: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let playable = available
+        let ordered = selected?.videos ?? []
+        let positions = Dictionary(ordered.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: min)
+        return VStack(alignment: .leading, spacing: 12) {
             if editing {
                 HStack {
                     TextField("Playlist name", text: $draft).textFieldStyle(.roundedBorder).onSubmit(save)
@@ -132,7 +135,7 @@ struct PlaylistEditor: View {
                     Button { draft = list.title; creating = false; editing = true } label: { Image(systemName: "pencil") }.help("Rename")
                     Button { deleting = true } label: { Image(systemName: "trash") }.help("Delete playlist")
                     Spacer()
-                    Button("Rotate…") { rotate(.list(id)) }.disabled(!available.contains { list.videos.contains($0.name) })
+                    Button("Rotate…") { rotate(.list(id)) }.disabled(!playable.contains { positions[$0.name] != nil })
                 }
                 if deleting {
                     HStack {
@@ -149,10 +152,10 @@ struct PlaylistEditor: View {
             if let list = selected, !editing {
                 Text("Select videos in playback order. Use the arrows to reorder them.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                let names = list.videos + available.map(\.name).filter { !list.videos.contains($0) }
+                let names = ordered + playable.compactMap { positions[$0.name] == nil ? $0.name : nil }
                 ScrollView {
                     LazyVStack(spacing: 4) {
-                        ForEach(names, id: \.self) { name in playlistRow(name, list: list) }
+                        ForEach(names, id: \.self) { name in playlistRow(name, list: list, index: positions[name]) }
                     }
                 }
             } else {
@@ -179,9 +182,8 @@ struct PlaylistEditor: View {
         draft = ""
     }
 
-    private func playlistRow(_ name: String, list: Playlist) -> some View {
+    private func playlistRow(_ name: String, list: Playlist, index: Int?) -> some View {
         let item = library.item(named: name)
-        let index = list.videos.firstIndex(of: name)
         return HStack(spacing: 10) {
             Button {
                 edit { videos in

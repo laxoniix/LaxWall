@@ -72,7 +72,7 @@ struct PopoverView: View {
     var heightLimit: CGFloat = 650
 
     private var visibleItems: [Item] {
-        if page == .favorites { return library.items.filter { wall.collection.favorites.contains($0.name) } }
+        if page == .favorites { return library.favoritesOnly(wall.collection.favorites) }
         return library.items
     }
 
@@ -154,10 +154,11 @@ struct PopoverView: View {
     }
 
     @ViewBuilder private var content: some View {
+        let rows = visibleItems
         switch page {
         case .library where library.items.isEmpty:
             emptyState.padding(pad)
-        case .favorites where visibleItems.isEmpty:
+        case .favorites where rows.isEmpty:
             VStack(spacing: 10) {
                 Image(systemName: "heart").font(.title2).foregroundStyle(Color.lxPurple)
                 Text("No favorites yet").font(.headline)
@@ -165,7 +166,7 @@ struct PopoverView: View {
                 Button("Open library") { page = .library }.buttonStyle(ChipStyle())
             }.frame(maxWidth: .infinity, minHeight: 212)
         case .library, .favorites:
-            grid.padding(.top, 10)
+            grid(rows).padding(.top, 10)
         case .playlists:
             PlaylistEditor(wall: wall, library: library, thumbs: thumbs) { source in
                 initialSource = source
@@ -291,22 +292,22 @@ struct PopoverView: View {
 
     private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 10), count: cols) }
 
-    private var gridHeight: CGFloat {
-        let rows = CGFloat((visibleItems.count + 1 + cols - 1) / cols)
+    private func gridHeight(_ count: Int) -> CGFloat {
+        let rows = CGFloat((count + 1 + cols - 1) / cols)
         let tileW = (width - 2 * pad - 10 * CGFloat(cols - 1)) / CGFloat(cols)
         let tileH = tileW * 9 / 16 + 40
         return min(rows * tileH + (rows - 1) * 12 + 2, contentHeight - 20)
     }
 
-    private var grid: some View {
+    private func grid(_ rows: [Item]) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVGrid(columns: columns, spacing: 12) {
                     noneTile
-                    ForEach(visibleItems) { it in tile(it).id(it.name) }
+                    ForEach(rows) { it in tile(it).id(it.name) }
                 }.padding(.horizontal, pad).padding(.bottom, 12)
             }
-            .frame(height: gridHeight + 12)
+            .frame(height: gridHeight(rows.count) + 12)
             .onChange(of: library.lastAdded, initial: true) { _, name in
                 if let name, library.importMessage != nil { proxy.scrollTo(name, anchor: .center) }
             }

@@ -221,11 +221,52 @@ func integration() {
     check(!LocalCommands.send(String(repeating: "a", count: 3000)), "Bound command size")
     commands.setEnabled(false)
     check(!LocalCommands.send("status"), "Opting out removes the command port")
+    let expectedNames = library.items.filter { $0.name == other || $0.name == file }.map(\.name)
+    check(library.favoritesOnly([file, other, other, "gone.mp4"]).map(\.name) == expectedNames,
+          "Favorite membership preserves library order and drops missing and duplicate names")
+    let search = ChooserModel()
+    search.all = library.items
+    for query in ["glacier", "  GLACIER  ", ".MP4", "(2)", "no matches", ""] {
+        search.query = query
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let matches = library.items.filter { q.isEmpty || $0.displayName.lowercased().contains(q) || $0.name.lowercased().contains(q) }
+        check(search.filtered == matches, "Search matches the reference for \(query.debugDescription)")
+        for index in matches.indices {
+            search.index = index
+            check(search.current == matches[index], "Navigation returns the complete expected item")
+        }
+    }
+    search.query = "glacier"
+    search.all = []
+    check(search.current == nil && search.filtered.isEmpty, "Removing items invalidates the active filter")
+    search.index = 0
+    var replacement = library.item(named: file)!
+    replacement.thumb = nil
+    search.all = [replacement]
+    check(search.current == replacement, "Replacing an item refreshes filtered metadata")
     let fresh = Library(directory: folder, cacheDirectory: cache, watching: false)
     check(fresh.item(named: file)?.kind == .playable, "Restart loads cached video metadata")
     let watched = Library(directory: base.appendingPathComponent("watched"), cacheDirectory: cache)
     try! FileManager.default.copyItem(at: good, to: watched.folder.appendingPathComponent("Added.mov"))
     check(wait(5) { watched.items.first?.kind == .playable }, "Finder-style additions appear through FSEvents")
+    let renamed = watched.folder.appendingPathComponent("Z-New.mov")
+    try! FileManager.default.moveItem(at: watched.folder.appendingPathComponent("Added.mov"), to: renamed)
+    watched.refreshForPresentation()
+    check(watched.item(named: "Added.mov") == nil && watched.item(named: "Z-New.mov") != nil,
+          "Opening before the watcher callback sees a rename")
+    try! FileManager.default.copyItem(at: good, to: watched.folder.appendingPathComponent("A-First.mp4"))
+    watched.refreshForPresentation()
+    check(watched.items.first?.name == "A-First.mp4" && watched.item(named: "Z-New.mov")?.url.lastPathComponent == "Z-New.mov",
+          "New sort order rebuilds the lookup index")
+    try! FileManager.default.removeItem(at: renamed)
+    watched.refreshForPresentation()
+    check(watched.item(named: "Z-New.mov") == nil, "A removed item cannot be selected")
+    let inplace = watched.folder.appendingPathComponent("A-First.mp4")
+    check(wait(4) { watched.item(named: "A-First.mp4")?.kind == .playable }, "Imported file becomes playable")
+    let oldKey = watched.item(named: "A-First.mp4")?.key
+    try! Data("broken".utf8).write(to: inplace)
+    check(wait(6) { watched.item(named: "A-First.mp4")?.key != oldKey && watched.item(named: "A-First.mp4")?.kind == .needsConvert },
+          "In-place changes are picked up by FSEvents")
     let alias = base.appendingPathComponent("alias.mp4")
     try! FileManager.default.createSymbolicLink(at: alias, withDestinationURL: good)
     check(VideoImport.copy([alias], into: folder).skipped == 1 && LocalMedia.input(alias) == nil, "Import and external processing reject symbolic links")
