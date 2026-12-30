@@ -148,6 +148,14 @@ kbd { font: inherit; letter-spacing: .07em; color: var(--ink); }
 h3 { font-size: clamp(21px, 1.86vw, 32px); font-weight: 530; letter-spacing: -.035em; }
 .setup p { margin-top: 16px; max-width: 55ch; }
 .setup img { vertical-align: -.2em; }
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 25px; }
+.downloads .button { margin-top: 0; padding-inline: 19px; font-size: 16px; }
+.downloads .intel { color: var(--ink); background: #34343c; }
+.downloads .intel:hover { background: #42424c; }
+.install .notice { max-width: 46ch; margin-top: 20px; font-size: 15px; }
+.release { display: inline-block; margin-top: 18px; font-size: 15px; color: #d8d1ff; }
+.release:hover { text-decoration: underline; text-underline-offset: 5px; }
+.setup p code { white-space: nowrap; }
 code { font-size: .92em; color: var(--ink); }
 .commands { padding: 26px; margin: 24px 0; background: var(--paper); border-radius: 14px; }
 pre { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }

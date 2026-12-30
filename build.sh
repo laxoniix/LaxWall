@@ -14,7 +14,12 @@ APP="$WORK/LaxWall.app"
 BIN=$APP/Contents/MacOS/LaxWall
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O -swift-version 5 -target arm64-apple-macos14.0 \
+arch="${LAXWALL_ARCH:-$(uname -m)}"
+case "$arch" in
+    arm64|x86_64) ;;
+    *) echo "Use arm64 or x86_64" >&2; exit 1 ;;
+esac
+swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" \
   -o "$BIN" Sources/*.swift
 
 ICONSET="$WORK/LaxWall.iconset"

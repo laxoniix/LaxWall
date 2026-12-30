@@ -2,15 +2,21 @@
 
 Play local videos as live wallpapers on your Mac. Frame the same clip differently on each display, rotate a playlist, or set a morning, evening and night schedule. LaxWall lives in the menu bar and leaves your system desktop picture unchanged.
 
-[Try the interactive demo](https://laxoniix.github.io/LaxWall/) · [Installation](#installation) · [Controls](#controls) · [Privacy](#privacy) · [MIT license](LICENSE)
+[Apple silicon DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-1.0.0-Apple-Silicon.dmg) · [Intel DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-1.0.0-Intel.dmg) · [Offline demo](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-demo.html) · [Controls](#controls) · [Privacy](#privacy) · [MIT license](LICENSE)
 
 [![LaxWall demo showing a moonlit lake](docs/night.webp)](https://laxoniix.github.io/LaxWall/)
 
 ## Installation
 
-**Apple silicon · macOS 14 or later · Apple Command Line Tools**
+**macOS 14 or later · Apple silicon or Intel**
 
-This is a source release. The app builds locally with Swift, AppKit, SwiftUI, AVFoundation and Metal. Run `xcode-select --install` if you need the Command Line Tools. After installation, open Terminal and run
+Download the [disk image for your Mac](https://github.com/laxoniix/LaxWall/releases/latest). Choose the chip shown in **About This Mac**. Open the DMG and drag LaxWall to Applications. Both builds use ad hoc signatures and have not been notarized by Apple. macOS may block them. Read [Apple’s guidance](https://support.apple.com/en-us/102445) or build from source below.
+
+The [release](https://github.com/laxoniix/LaxWall/releases/tag/v1.0.0) includes SHA-256 checksums. Tests ran on Apple silicon and under Rosetta. Native Intel hardware has not been tested.
+
+### Build from source
+
+The app builds locally with Swift, AppKit, SwiftUI, AVFoundation and Metal. Run `xcode-select --install` if you need the Command Line Tools. After installation, open Terminal and run
 
 ```sh
 git clone https://github.com/laxoniix/LaxWall.git
@@ -96,6 +102,10 @@ Targets can also be a display name or UUID. The older MacBook and Ultrawide alia
 - Chooser.swift implements live Cover Flow. Transition.swift blends the outgoing and incoming video frames using the saved crops.
 - Icons.swift draws the menu bar icon. Tools/AppIcon.swift creates the app icon at build time.
 - docs/ contains the static website and original demonstration artwork.
+
+## Packaging
+
+Run `Tools/package.sh` with [dmgbuild](https://github.com/dmgbuild/dmgbuild) 1.6.5 on your path to create both DMGs and a checksum file under `build/releases`. The script builds in a temporary directory and refuses to overwrite existing packages. It does not publish or notarize anything.
 
 ## License
 
