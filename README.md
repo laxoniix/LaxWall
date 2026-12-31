@@ -2,7 +2,7 @@
 
 Play local videos as live wallpapers on your Mac. Frame the same clip differently on each display, rotate a playlist, or set a morning, evening and night schedule. LaxWall lives in the menu bar and leaves your system desktop picture unchanged.
 
-[Apple silicon DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-1.0.0-Apple-Silicon.dmg) · [Intel DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-1.0.0-Intel.dmg) · [Offline demo](https://github.com/laxoniix/LaxWall/releases/download/v1.0.0/LaxWall-demo.html) · [Controls](#controls) · [Privacy](#privacy) · [MIT license](LICENSE)
+[Apple silicon DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.1/LaxWall-1.0.1-Apple-Silicon.dmg) · [Intel DMG](https://github.com/laxoniix/LaxWall/releases/download/v1.0.1/LaxWall-1.0.1-Intel.dmg) · [Offline demo](https://github.com/laxoniix/LaxWall/releases/download/v1.0.1/LaxWall-demo.html) · [Controls](#controls) · [Privacy](#privacy) · [MIT license](LICENSE)
 
 [![LaxWall demo showing a moonlit lake](docs/night.webp)](https://laxoniix.github.io/LaxWall/)
 
@@ -12,7 +12,7 @@ Play local videos as live wallpapers on your Mac. Frame the same clip differentl
 
 Download the [disk image for your Mac](https://github.com/laxoniix/LaxWall/releases/latest). Choose the chip shown in **About This Mac**. Open the DMG and drag LaxWall to Applications. Both builds use ad hoc signatures and have not been notarized by Apple. macOS may block them. Read [Apple’s guidance](https://support.apple.com/en-us/102445) or build from source below.
 
-The [release](https://github.com/laxoniix/LaxWall/releases/tag/v1.0.0) includes SHA-256 checksums. Tests ran on Apple silicon and under Rosetta. Native Intel hardware has not been tested.
+The [release](https://github.com/laxoniix/LaxWall/releases/tag/v1.0.1) includes SHA-256 checksums. Tests ran on Apple silicon and under Rosetta. Native Intel hardware has not been tested.
 
 ### Build from source
 

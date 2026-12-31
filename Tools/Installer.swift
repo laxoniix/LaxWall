@@ -1,6 +1,7 @@
 import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
+let version = CommandLine.arguments[2]
 let canvas = NSSize(width: 640, height: 384)
 for scale in [1, 2] {
   let bmp = NSBitmapImageRep(
@@ -44,7 +45,7 @@ for scale in [1, 2] {
   tint.setStroke()
   arrow.stroke()
   label(
-    "1.0.0   ·   macOS 14 or later   ·   laxoniix", 349, 12, .medium, ink.withAlphaComponent(0.68))
+    "\(version)   ·   macOS 14 or later   ·   laxoniix", 349, 12, .medium, ink.withAlphaComponent(0.68))
   NSGraphicsContext.restoreGraphicsState()
   let name = scale == 1 ? "install.png" : "install@2x.png"
   try bmp.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(name))

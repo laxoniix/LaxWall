@@ -11,11 +11,13 @@ mkdir "$LAXWALL_WORK"/{Sources,Tools,images}
 cp Sources/*.swift "$LAXWALL_WORK/Sources/"
 cp Tools/AppIcon.swift "$LAXWALL_WORK/Tools/"
 cp build.sh "$LAXWALL_WORK/"
-swift Tools/Installer.swift "$LAXWALL_WORK"
 for cpu in arm64 x86_64; do
     LAXWALL_ARCH="$cpu" "$LAXWALL_WORK/build.sh"
     app="$LAXWALL_WORK/build/LaxWall.app"
     version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+    if [[ "$cpu" = arm64 ]]; then
+        swift Tools/Installer.swift "$LAXWALL_WORK" "$version"
+    fi
     [[ "$(lipo -archs "$app/Contents/MacOS/LaxWall")" = "$cpu" ]]
     if [[ "$cpu" = arm64 ]]; then name=Apple-Silicon; else name=Intel; fi
     file="LaxWall-$version-$name.dmg"
